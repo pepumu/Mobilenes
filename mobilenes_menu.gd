@@ -501,6 +501,10 @@ class Handle extends Control:
 	const POP_TIME := 0.16  # How long the final swell over the screen lasts, in seconds.
 	const MOUSE_FINGER := -1  # Finger number used for the mouse (so the handle can be tried on a computer).
 	const NO_FINGER := -99
+	const M_SHAPE: Array[Vector2] = [  # The outline of the letter M in a 1 x 1 box (0,0 = top left).
+		Vector2(0, 1), Vector2(0, 0), Vector2(0.265, 0), Vector2(0.5, 0.57), Vector2(0.735, 0), Vector2(1, 0), Vector2(1, 1),
+		Vector2(0.735, 1), Vector2(0.735, 0.4), Vector2(0.5, 0.93), Vector2(0.265, 0.4), Vector2(0.265, 1),
+	]
 
 	var radius := 14.0:  # The circle's radius when it rests in the corner.
 		set(v):
@@ -557,12 +561,17 @@ class Handle extends Control:
 		draw_circle(c, r, color)
 		if t < 1.0:
 			draw_arc(c, r, 0.0, TAU, 64, Color(1, 1, 1, 0.9 * (1.0 - t)), maxf(1.0, radius * 0.1), true)
-		var font := ThemeDB.fallback_font  # the M sits in the visible quarter of the circle by the corner and fades as the circle grows
-		var font_size := int(radius * 1.3)
-		var letter_size := font.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var m_center := c + Vector2(radius, -radius) * 0.5
-		draw_string(font, m_center + Vector2(-letter_size.x / 2.0, letter_size.y * 0.32), "M",
-				HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 1.0 - t))
+			_draw_m(c, Color(1, 1, 1, 1.0 - t))
+
+
+	func _draw_m(corner: Vector2, tint: Color) -> void:  # Draws the heavy M inside the visible quarter of the resting circle.
+		var box := Rect2(corner + Vector2(0.09, -0.62) * radius, Vector2(0.54, 0.53) * radius)  # its top right corner stays inside the white ring
+		var letter := PackedVector2Array()
+		for point in M_SHAPE:
+			letter.append(box.position + point * box.size)
+		draw_colored_polygon(letter, tint)
+		letter.append(letter[0])
+		draw_polyline(letter, tint, 1.0, true)   # a thin smooth edge
 
 
 	func _input(event: InputEvent) -> void:
