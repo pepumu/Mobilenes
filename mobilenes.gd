@@ -82,6 +82,7 @@ var skin: MobilenesSkin  # The skin currently in use.
 
 var _background: ColorRect
 var _back_picture: TextureRect  # the skin's background picture, behind the game and the panels (phone layout only)
+var _back_patch: NinePatchRect  # the same background when the skin makes it a 9-patch: its borders keep their shape in any window
 var _frame: NinePatchRect  # the skin's frame around the game's picture (sides layout only)
 var _pad: Pad                  # the whole pad - or, in the sides layout, the LEFT half
 var _pad_right: Pad            # sides layout only: the right half
@@ -130,22 +131,24 @@ func _ready() -> void:
 	_back_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_back_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_back_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED  # fills the window, cut at the edges if needed
-	_back_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_back_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_back_picture)
 	move_child(_back_picture, 1)
+	_back_patch = NinePatchRect.new()
+	_back_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_back_patch)
+	move_child(_back_patch, 2)
 
 	# The on-screen gamepad. (Sides layout: two panels with a pad half on each.)
 	_panel_left = SidePanel.new()
 	_panel_right = SidePanel.new()
 	for panel in [_panel_left, _panel_right]:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(panel)
 	_pad = _make_pad()
 	_pad_right = _make_pad()
 	for i in 4:                                        # behind the game screen: panels, then the two pad halves
-		move_child([_panel_left, _panel_right, _pad, _pad_right][i], 2 + i)
+		move_child([_panel_left, _panel_right, _pad, _pad_right][i], 3 + i)
 
 	if not set_skin_folder(skin_folder) and skin_folder != DEFAULT_SKIN_FOLDER:
 		push_warning("Mobilenes: could not use the skin '%s', using the default skin instead." % skin_folder)
@@ -159,9 +162,9 @@ func _ready() -> void:
 	_frame = NinePatchRect.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.draw_center = false                         # only the border is drawn; the game shows through the middle
-	_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_frame)
 	move_child(_frame, _screen.get_index() + 1)         # just above the game, below the menu
+	_apply_smooth()
 	_handle = MobilenesMenu.Handle.new()
 	_handle.opened.connect(open_menu)
 	_handle.pulled.connect(_menu.peek)
@@ -226,6 +229,7 @@ func set_skin_folder(folder: String) -> bool:
 		_pad_right.size = skin.design_size
 		_panel_left.body = skin.body
 		_panel_right.body = skin.body
+		_apply_smooth()
 		for action in turbo_choices:
 			set_turbo(StringName(action), turbo_choices[action])
 		if _handle != null:
@@ -347,7 +351,8 @@ func _relayout() -> void:
 		return
 	var mobile := is_mobile_layout()
 	_back_picture.texture = skin.screen_background
-	_back_picture.visible = mobile and skin.screen_background != null
+	_back_picture.visible = mobile and skin.screen_background != null and skin.screen_background_patch == Vector4.ZERO
+	_back_patch.visible = mobile and skin.screen_background != null and skin.screen_background_patch != Vector4.ZERO
 	_frame.visible = false                             # the sides layout shows it again when the skin has one
 	if mobile and skin.sides:
 		_relayout_sides()
@@ -372,6 +377,7 @@ func _relayout() -> void:
 	_pad.scale = Vector2(zoom, zoom)
 	_screen.position = top_left + skin.screen_rect.position * zoom
 	_screen.size = (skin.screen_rect.size * zoom).floor()
+	_place_background(zoom)
 	_place_handle(true, zoom)
 	layout_changed.emit(true)
 
@@ -407,12 +413,13 @@ func _place_sides(gap: Vector2) -> void:  # Sizes both panels (each widened by g
 	var design_h := skin.design_size.y
 	var p := size.y / design_h                         # how big the pad pieces are drawn
 	p = minf(p, size.x * 0.4 / (left_w + right_w))     # the pad never takes more than 40% of the width
-	var border := skin.screen_frame_patch * roundf(p) if skin.screen_frame != null else Vector4.ZERO  # frame thickness on screen: left, top, right, bottom
+	var frame_zoom := p if skin.smooth else roundf(p)  # pixel art only grows by whole numbers
+	var border := (skin.screen_frame_patch * frame_zoom).round() if skin.screen_frame != null else Vector4.ZERO  # frame thickness on screen: left, top, right, bottom
 	var left_px := floorf(left_w * p) + gap.x - border.x   # the panels make room for the frame
 	var right_px := floorf(right_w * p) + gap.x - border.z
 	_screen.position = Vector2(left_px + border.x, gap.y)
 	_screen.size = Vector2(maxf(size.x - left_px - right_px - border.x - border.z, 1.0), maxf(size.y - 2.0 * gap.y, 1.0))
-	_place_frame(border, roundf(p))
+	_place_frame(border, frame_zoom)
 	p = minf(size.y / design_h, minf(left_px / left_w, right_px / right_w))  # wider panels may draw the pad a bit bigger
 	var sides := [
 		[_panel_left, _pad, 0.0, left_px, left_w, 0.0, -INF, skin.left_width],
@@ -436,7 +443,27 @@ func _place_sides(gap: Vector2) -> void:  # Sizes both panels (each widened by g
 		pad.x_max = entry[7]
 		pad.scale = Vector2(p, p)
 		pad.position = Vector2(x0 + side_w / 2.0 - (design_x0 + design_w / 2.0) * p, size.y / 2.0 - design_h / 2.0 * p)
-	_place_handle(true, maxf(p, 1.0))
+	_place_background(p)
+	_place_handle(true, maxf(p * design_h / 240.0, 1.0))   # the handle is sized for a pad 240 units tall
+
+
+func _place_background(zoom: float) -> void:  # Stretches the skin's 9-patch background over the whole window, its borders drawn `zoom` times bigger.
+	if not _back_patch.visible:
+		return
+	_back_patch.texture = skin.screen_background
+	_back_patch.patch_margin_left = int(skin.screen_background_patch.x)
+	_back_patch.patch_margin_top = int(skin.screen_background_patch.y)
+	_back_patch.patch_margin_right = int(skin.screen_background_patch.z)
+	_back_patch.patch_margin_bottom = int(skin.screen_background_patch.w)
+	_back_patch.scale = Vector2(zoom, zoom)
+	_back_patch.size = size / zoom
+
+
+func _apply_smooth() -> void:  # Draws the skin's pictures smooth or as sharp pixels, whichever the skin asks for (the game itself always stays sharp).
+	var filter := CanvasItem.TEXTURE_FILTER_LINEAR if skin.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	for node in [_back_picture, _back_patch, _panel_left, _panel_right, _pad, _pad_right, _frame]:
+		if node != null:
+			node.texture_filter = filter
 
 
 func _place_frame(border: Vector4, zoom: float) -> void:  # Puts the skin's frame around the game's room, its picture pixels drawn `zoom` times bigger.
@@ -514,7 +541,6 @@ class Pad extends Control:
 
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# If the project already turns mouse clicks into fake touches, we must not
 		# count the same click twice.
