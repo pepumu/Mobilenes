@@ -48,12 +48,12 @@ const SKINS_DIRECTORY := "res://addons/mobilenes/skins"  # Where the skins that 
 
 @export_group("Screen")
 @export var screen_layout: LayoutMode = LayoutMode.AUTO  # Computer layout, phone layout, or let Mobilenes decide.
-@export var web_always_shows_pad := true  # in a web page, show the pad on both sides instead of deciding by the device
+@export var web_always_shows_pad := false  # OFF = a web page shows the pad on phones and tablets and hides it on computers; ON = always show it
 # ==============================
 # ON = while testing in Godot, F2 switches between the computer and phone layout, and F3 shows or hides the
 # touch areas. Never active in exported games.
 # ==============================
-@export var debug_keys := true
+@export var debug_keys := false
 @export var background_color := Color.BLACK  # Color of the empty bars around the game.
 
 @export_group("On-screen gamepad")
