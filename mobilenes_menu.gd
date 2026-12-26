@@ -2,7 +2,7 @@ class_name MobilenesMenu
 extends Control
 ## MobilenesMenu - the settings screen of Mobilenes.
 ##
-## Open it with F1 (or the Guide button on a gamepad), or - on a phone - PULL the red M circle from the
+## Open it with the Guide button on a gamepad, or - on a phone - PULL the red M circle from the
 ## bottom-left corner almost all the way to the opposite corner (see class Handle at the bottom). In it the player can:
 ##   * pick a gamepad skin from the skins folder,
 ##   * change the keyboard key and gamepad button of every button,
