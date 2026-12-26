@@ -34,8 +34,8 @@ The game screen size is the one in Project Settings > Display > Window > Size (o
 
 On the phone layout there is a bright red circle with an **M**, centered on the bottom-left corner of the screen.
 **Pull it almost all the way (85 %) to the opposite corner**: the circle GROWS as you pull until it covers the whole screen; the menu then sits on that color. Let go
-early and it springs back; let go past the line and the menu opens. On a computer press **F1** (or the Guide
-button on a gamepad). In the menu the player can:
+early and it springs back; let go past the line and the menu opens. With a real gamepad press the Guide
+button. It has no keyboard key; a game that wants one adds it to `pad_menu`. In the menu the player can:
 
 * **pick a skin** (every folder inside `addons/mobilenes/skins`),
 * **change the keyboard key and gamepad button** of every button,
@@ -57,7 +57,7 @@ Mobilenes creates these buttons in the Input Map and presses them (keyboard, rea
 | Shoulders | `pad_l1` `pad_l2` `pad_r1` `pad_r2` | Q F / E G |
 | Stick clicks | `pad_l3` `pad_r3` | (none) |
 | Right stick | `pad_rs_up` `pad_rs_down` `pad_rs_left` `pad_rs_right` | (none) |
-| Menu | `pad_menu` | F1 |
+| Menu | `pad_menu` | - |
 | Turbo A / B | `pad_turbo_a` `pad_turbo_b` | C / V |
 
 A skin only **draws** the buttons it has pictures for (the ascii skin draws the cross, A, B, Select and Start);

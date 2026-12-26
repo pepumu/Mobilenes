@@ -902,7 +902,7 @@ class Actions extends RefCounted:
 	##       jump()
 	##
 	## Extra buttons Mobilenes handles for you:
-	##   pad_menu                     -> opens the Mobilenes menu (F1; on a phone, pull the red M)
+	##   pad_menu                     -> opens the Mobilenes menu (the Guide button of a real gamepad; on a phone, pull the red M)
 	##   pad_turbo_a / pad_turbo_b    -> hold to rapid-fire A or B
 	##
 	## Mobilenes adds any of these that are missing when the game starts, so you do
@@ -938,7 +938,7 @@ class Actions extends RefCounted:
 		&"pad_rs_down": {"keys": [], "buttons": [], "axes": [[JOY_AXIS_RIGHT_Y, 1.0]]},
 		&"pad_rs_left": {"keys": [], "buttons": [], "axes": [[JOY_AXIS_RIGHT_X, -1.0]]},
 		&"pad_rs_right": {"keys": [], "buttons": [], "axes": [[JOY_AXIS_RIGHT_X, 1.0]]},
-		&"pad_menu": {"keys": [KEY_F1], "buttons": [JOY_BUTTON_GUIDE], "axes": []},
+		&"pad_menu": {"keys": [], "buttons": [JOY_BUTTON_GUIDE], "axes": []},
 		&"pad_turbo_a": {"keys": [KEY_C], "buttons": [], "axes": []},
 		&"pad_turbo_b": {"keys": [KEY_V], "buttons": [], "axes": []},
 	}
